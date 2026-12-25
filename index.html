@@ -290,6 +290,7 @@ const translations = {
     loginError: "লগ ইন হয়নি",
     dataError: "ডেটা আনা যায়নি",
     firebaseError: "Firebase লোড হয়নি",
+    storageSetupError: "ফাইল আপলোড হয়নি। Firebase Console → Storage-এ bucket চালু আছে কি না, app-এর storageBucket ID-এর সঙ্গে মেলে কি না, এবং Storage Rules publish করা আছে কি না দেখুন।",
     welcome: "স্বাগতম",
     copyUsername: "কপি",
     usernameCopied: "কপি হয়েছে",
@@ -344,6 +345,7 @@ const translations = {
     loginError: "Could not log in",
     dataError: "Could not load data",
     firebaseError: "Could not load Firebase",
+    storageSetupError: "File upload failed. In Firebase Console → Storage, verify Storage is enabled, the bucket ID matches the app's storageBucket, and Storage Rules are published.",
     welcome: "Welcome",
     copyUsername: "Copy",
     usernameCopied: "Copied",
@@ -598,7 +600,11 @@ async function firebaseBackend() {
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
       const path = `users/${uid}/suggestions/${Date.now()}-${safeName}`;
       const fileRef = S.ref(storage, path);
-      await S.uploadBytes(fileRef, file);
+      try {
+        await S.uploadBytes(fileRef, file);
+      } catch (err) {
+        throw new Error(t("storageSetupError") + ` (${err.code || "storage/unknown"})`);
+      }
       return {
         name: file.name,
         type: file.type,
