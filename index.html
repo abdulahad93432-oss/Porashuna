@@ -27,9 +27,10 @@
   h1 { font-size: 2rem; letter-spacing: -.03em; }
   h2 { font-size: 1.15rem; margin: 22px 0 10px; }
   p { line-height: 1.65; }
-  input, select, button { font: inherit; padding: 13px 14px; border-radius: 12px; border: 1px solid #d5e2dc; width: 100%; }
-  input, select { background: #fff; color: #1c2b27; }
-  input:focus, select:focus { outline: 3px solid #bde8d7; border-color: #238a6e; }
+  input, select, textarea, button { font: inherit; padding: 13px 14px; border-radius: 12px; border: 1px solid #d5e2dc; width: 100%; }
+  input, select, textarea { background: #fff; color: #1c2b27; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 3px solid #bde8d7; border-color: #238a6e; }
   button { background: #146c5a; color: #fff; border: 0; cursor: pointer; font-weight: 650; transition: background .18s, transform .18s, box-shadow .18s; }
   button:hover:not(:disabled) { background: #0e594a; transform: translateY(-1px); box-shadow: 0 6px 16px #146c5a30; }
   button:disabled { opacity: .5; cursor: wait; }
@@ -46,6 +47,21 @@
   .file-field small { display: block; margin-top: 6px; color: #71817a; }
   .suggestion { display: inline-block; margin-top: 7px; color: #146c5a; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
   .suggestion:hover { text-decoration: underline; }
+  .nav-actions { display:flex; gap:8px; align-items:center; }
+  .nav-actions button { width:auto; padding:8px 10px; }
+  .two-actions { display:flex; gap:8px; margin-top:8px; }
+  .two-actions button { flex:1; padding:9px 10px; }
+  .share-button { background:#edf4f1; color:#146c5a; }
+  .share-button:hover:not(:disabled) { background:#dceae3; color:#146c5a; }
+  .back-button { width:auto; margin-bottom:16px; background:#edf4f1; color:#146c5a; }
+  .back-button:hover:not(:disabled) { background:#dceae3; color:#146c5a; }
+  .profile-message, .chat-message { color:#71817a; font-size:.88rem; }
+  .contact-row { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fff; border:1px solid #e4ece8; border-radius:12px; padding:12px; margin-bottom:8px; }
+  .contact-row button { width:auto; padding:8px 11px; }
+  .chat-box { display:grid; gap:8px; max-height:45vh; overflow-y:auto; margin:12px 0; padding:4px; }
+  .chat-bubble { max-width:82%; padding:10px 12px; border-radius:14px; background:#e8f0ec; justify-self:start; overflow-wrap:anywhere; }
+  .chat-bubble.mine { background:#146c5a; color:#fff; justify-self:end; }
+  .chat-bubble small { display:block; opacity:.75; margin-top:4px; }
   .date { margin: 16px 0 8px; font-weight: 700; color: #146c5a; }
   .error { color: #b3261e; font-size: .9rem; }
   .auth-card { width: 100%; padding: 30px 24px; background: #fff; border: 1px solid #e2ece7; border-radius: 24px; box-shadow: 0 18px 50px #173b2b14; }
@@ -104,9 +120,11 @@
 
 <section id="profile" class="screen">
   <button id="profileLangBtn" class="language-switch" type="button" aria-label="Change language">EN</button>
-  <h2 id="profileTitle">আপনার নাম দিয়ে অ্যাকাউন্ট তৈরি করুন</h2>
+  <h2 id="profileTitle">আপনার প্রোফাইল তৈরি করুন</h2>
   <form id="nameForm">
     <input id="nameInput" placeholder="আপনার নাম" maxlength="40" required>
+    <input id="usernameInput" placeholder="ইউজারনেম (a-z, 0-9, _)" maxlength="30" pattern="[A-Za-z0-9_]+" required>
+    <p id="profileMessage" class="profile-message"></p>
     <button id="createAccountBtn">অ্যাকাউন্ট তৈরি করুন</button>
   </form>
 </section>
@@ -114,7 +132,9 @@
 <section id="home" class="screen">
   <header>
     <strong id="hello"></strong>
-    <div style="display:flex;gap:8px;align-items:center;">
+    <div class="nav-actions">
+      <button id="chatNavBtn" type="button">চ্যাট</button>
+      <button id="shareNavBtn" type="button">শেয়ার</button>
       <button id="homeLangBtn" class="language-switch" type="button" aria-label="Change language">EN</button>
       <button id="logoutBtn">Log out</button>
     </div>
@@ -140,11 +160,46 @@
       <input id="suggestionFile" type="file">
       <small id="suggestionHelp">যেকোনো ফাইল</small>
     </div>
+    <textarea id="suggestionText" placeholder="সাজেশন লিখুন (ঐচ্ছিক)" maxlength="5000"></textarea>
     <button id="saveBtn">সেভ করুন</button>
   </form>
 
   <h2 id="bookTitle">আমার পড়ার খাতা</h2>
   <div id="list"></div>
+  <h2 id="receivedTitle">প্রাপ্ত সাজেশন</h2>
+  <div id="receivedList"></div>
+</section>
+
+<section id="share" class="screen">
+  <button id="shareBackBtn" class="back-button" type="button">← ফিরে যান</button>
+  <h1 id="shareTitle">সাজেশন শেয়ার করুন</h1>
+  <form id="shareForm">
+    <input id="recipientUsername" placeholder="ইউজারনেম লিখুন (@ ছাড়াই)" maxlength="30" required>
+    <input id="shareEntryId" type="hidden">
+    <div id="sharePreview" class="card"></div>
+    <button id="sendShareBtn" type="submit">শেয়ার করুন</button>
+  </form>
+  <p id="shareError" class="error" role="alert"></p>
+</section>
+
+<section id="chat" class="screen">
+  <button id="chatBackBtn" class="back-button" type="button">← ফিরে যান</button>
+  <h1 id="chatTitle">চ্যাট</h1>
+  <form id="chatSearchForm" style="margin:12px 0">
+    <input id="chatUsername" placeholder="ইউজারনেম দিয়ে খুঁজুন" maxlength="30" required>
+    <button id="startChatBtn" type="submit">চ্যাট শুরু করুন</button>
+  </form>
+  <div id="chatContacts"></div>
+</section>
+
+<section id="conversation" class="screen">
+  <button id="conversationBackBtn" class="back-button" type="button">← চ্যাটে ফিরুন</button>
+  <h1 id="conversationTitle">চ্যাট</h1>
+  <div id="chatMessages" class="chat-box"></div>
+  <form id="messageForm">
+    <input id="messageInput" placeholder="বার্তা লিখুন" maxlength="2000" required>
+    <button id="sendMessageBtn" type="submit">পাঠান</button>
+  </form>
 </section>
 
 <script type="module">
@@ -168,9 +223,26 @@ const translations = {
     googleText: "Google দিয়ে লগ ইন",
     facebookText: "Facebook দিয়ে চালিয়ে যান",
     loginNote: "আপনার পড়ার নোট এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।",
-    profileTitle: "আপনার নাম দিয়ে অ্যাকাউন্ট তৈরি করুন",
+    profileTitle: "আপনার প্রোফাইল তৈরি করুন",
     namePlaceholder: "আপনার নাম",
+    usernamePlaceholder: "ইউজারনেম (a-z, 0-9, _)",
     createAccount: "অ্যাকাউন্ট তৈরি করুন",
+    usernameTaken: "এই ইউজারনেমটি আগে নেওয়া হয়েছে",
+    invalidUsername: "ইউজারনেমে শুধু ইংরেজি অক্ষর, সংখ্যা ও _ ব্যবহার করুন",
+    chat: "চ্যাট",
+    share: "শেয়ার",
+    shareTitle: "সাজেশন শেয়ার করুন",
+    recipientPlaceholder: "ইউজারনেম লিখুন (@ ছাড়াই)",
+    sendShare: "শেয়ার করুন",
+    userNotFound: "এই ইউজারনেমের ব্যবহারকারী পাওয়া যায়নি",
+    shareSent: "সাজেশন শেয়ার করা হয়েছে",
+    chatTitle: "চ্যাট",
+    chatSearchPlaceholder: "ইউজারনেম দিয়ে খুঁজুন",
+    startChat: "চ্যাট শুরু করুন",
+    messagePlaceholder: "বার্তা লিখুন",
+    sendMessage: "পাঠান",
+    backHome: "← ফিরে যান",
+    backChat: "← চ্যাটে ফিরুন",
     logout: "লগ আউট",
     todayTitle: "আজ কী পড়লেন?",
     subjectPlaceholder: "বিষয় (যেমন: গণিত)",
@@ -179,8 +251,10 @@ const translations = {
     save: "সেভ করুন",
     suggestionLabel: "সাজেশন ফাইল (ঐচ্ছিক)",
     suggestionHelp: "যেকোনো ফাইল",
+    suggestionTextPlaceholder: "সাজেশন লিখুন (ঐচ্ছিক)",
     viewSuggestion: "সাজেশন দেখুন",
     bookTitle: "আমার পড়ার খাতা",
+    receivedTitle: "প্রাপ্ত সাজেশন",
     empty: "এখনো কিছু লেখা হয়নি।",
     delete: "মুছুন",
     confirmDelete: "এটা মুছে ফেলবেন?",
@@ -198,9 +272,26 @@ const translations = {
     googleText: "Continue with Google",
     facebookText: "Continue with Facebook",
     loginNote: "Your study notes will stay saved with this account.",
-    profileTitle: "Create your account with your name",
+    profileTitle: "Create your profile",
     namePlaceholder: "Your name",
+    usernamePlaceholder: "Username (a-z, 0-9, _)",
     createAccount: "Create account",
+    usernameTaken: "This username is already taken",
+    invalidUsername: "Use only letters, numbers, and underscore",
+    chat: "Chat",
+    share: "Share",
+    shareTitle: "Share suggestion",
+    recipientPlaceholder: "Enter username (without @)",
+    sendShare: "Share",
+    userNotFound: "No user found with this username",
+    shareSent: "Suggestion shared",
+    chatTitle: "Chat",
+    chatSearchPlaceholder: "Find by username",
+    startChat: "Start chat",
+    messagePlaceholder: "Write a message",
+    sendMessage: "Send",
+    backHome: "← Back",
+    backChat: "← Back to chats",
     logout: "Log out",
     todayTitle: "What did you study today?",
     subjectPlaceholder: "Subject (for example: Mathematics)",
@@ -209,8 +300,10 @@ const translations = {
     save: "Save",
     suggestionLabel: "Suggestion file (optional)",
     suggestionHelp: "Any file",
+    suggestionTextPlaceholder: "Write a suggestion (optional)",
     viewSuggestion: "View suggestion",
     bookTitle: "My study log",
+    receivedTitle: "Received suggestions",
     empty: "No study entries yet.",
     delete: "Delete",
     confirmDelete: "Delete this entry?",
@@ -239,7 +332,18 @@ function applyLanguage() {
   $("loginNote").textContent = t("loginNote");
   $("profileTitle").textContent = t("profileTitle");
   $("nameInput").placeholder = t("namePlaceholder");
+  $("usernameInput").placeholder = t("usernamePlaceholder");
   $("createAccountBtn").textContent = t("createAccount");
+  $("chatNavBtn").textContent = t("chat");
+  $("shareNavBtn").textContent = t("share");
+  $("shareTitle").textContent = t("shareTitle");
+  $("recipientUsername").placeholder = t("recipientPlaceholder");
+  $("sendShareBtn").textContent = t("sendShare");
+  $("chatTitle").textContent = t("chatTitle");
+  $("chatUsername").placeholder = t("chatSearchPlaceholder");
+  $("startChatBtn").textContent = t("startChat");
+  $("messageInput").placeholder = t("messagePlaceholder");
+  $("sendMessageBtn").textContent = t("sendMessage");
   $("logoutBtn").textContent = t("logout");
   $("todayTitle").textContent = t("todayTitle");
   $("subject").placeholder = t("subjectPlaceholder");
@@ -248,7 +352,9 @@ function applyLanguage() {
   $("saveBtn").textContent = t("save");
   $("suggestionLabel").textContent = t("suggestionLabel");
   $("suggestionHelp").textContent = t("suggestionHelp");
+  $("suggestionText").placeholder = t("suggestionTextPlaceholder");
   $("bookTitle").textContent = t("bookTitle");
+  $("receivedTitle").textContent = t("receivedTitle");
 
   Array.from($("unit").options).forEach((option, index) => {
     const keys = ["page", "chapter", "question", "hour", "minute"];
@@ -304,10 +410,72 @@ async function firebaseBackend() {
     login: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
     facebookLogin: () => A.signInWithPopup(auth, new A.FacebookAuthProvider()),
     logout: () => A.signOut(auth),
-    async getName(uid) {
-      return (await F.getDoc(F.doc(db, "users", uid))).data()?.name ?? "";
+    async getProfile(uid) {
+      return (await F.getDoc(F.doc(db, "users", uid))).data() ?? {};
     },
-    setName: (uid, name) => F.setDoc(F.doc(db, "users", uid), { name }),
+    async setProfile(uid, name, username) {
+      const normalized = username.trim().toLowerCase();
+      if (!/^[a-z0-9_]+$/.test(normalized)) throw new Error(t("invalidUsername"));
+      await F.runTransaction(db, async transaction => {
+        const userRef = F.doc(db, "users", uid);
+        const usernameRef = F.doc(db, "usernames", normalized);
+        const usernameDoc = await transaction.get(usernameRef);
+        if (usernameDoc.exists() && usernameDoc.data().uid !== uid) {
+          throw new Error(t("usernameTaken"));
+        }
+        transaction.set(usernameRef, { uid });
+        transaction.set(userRef, { name: name.trim(), username: normalized }, { merge: true });
+      });
+    },
+    async findByUsername(username) {
+      const normalized = username.trim().replace(/^@/, "").toLowerCase();
+      if (!normalized) return null;
+      const usernameDoc = await F.getDoc(F.doc(db, "usernames", normalized));
+      if (!usernameDoc.exists()) return null;
+      const uid = usernameDoc.data().uid;
+      const profile = await F.getDoc(F.doc(db, "users", uid));
+      return profile.exists() ? { uid, ...profile.data(), username: normalized } : null;
+    },
+    async shareSuggestion(recipientUid, share) {
+      const collection = F.collection(db, "sharedSuggestions", recipientUid, "items");
+      await F.addDoc(collection, share);
+    },
+    async listSharedSuggestions(uid) {
+      const snapshot = await F.getDocs(F.collection(db, "sharedSuggestions", uid, "items"));
+      return snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .sort((a, b) => (b.created || 0) - (a.created || 0));
+    },
+    chatId(uidA, uidB) {
+      return [uidA, uidB].sort().join("_");
+    },
+    async openChat(chatId, participants, names) {
+      await F.setDoc(F.doc(db, "chats", chatId), {
+        participantIds: participants,
+        names,
+        updatedAt: Date.now()
+      }, { merge: true });
+    },
+    async sendMessage(chatId, message) {
+      await F.addDoc(F.collection(db, "chats", chatId, "messages"), message);
+      await F.setDoc(F.doc(db, "chats", chatId), {
+        updatedAt: message.created,
+        lastMessage: message.text
+      }, { merge: true });
+    },
+    async listChats(uid) {
+      const snapshot = await F.getDocs(F.collection(db, "chats"));
+      return snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .filter(chat => chat.participantIds?.includes(uid))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    },
+    async listMessages(chatId) {
+      const snapshot = await F.getDocs(F.collection(db, "chats", chatId, "messages"));
+      return snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .sort((a, b) => (a.created || 0) - (b.created || 0));
+    },
     async list(uid) {
       return (await F.getDocs(entries(uid))).docs.map(d => ({ ...d.data(), id: d.id }));
     },
@@ -336,6 +504,7 @@ async function firebaseBackend() {
 
 let api;
 let user;
+let activeChatId = null;
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -380,7 +549,16 @@ async function render() {
       link.title = entry.suggestion.name || t("viewSuggestion");
       info.append(link);
     }
+    if (entry.suggestionText) info.append(el("small", entry.suggestionText));
 
+    const actions = el("div");
+    actions.style.cssText = "display:grid;gap:6px;";
+    if (entry.suggestion || entry.suggestionText) {
+      const share = el("button", t("share"), "share-button");
+      share.type = "button";
+      share.onclick = () => openShare(entry);
+      actions.append(share);
+    }
     const del = el("button", t("delete"), "del");
     del.onclick = async () => {
       if (!confirm(t("confirmDelete"))) return;
@@ -392,8 +570,94 @@ async function render() {
       }
     };
 
-    card.append(info, del);
+    actions.append(del);
+    card.append(info, actions);
     list.append(card);
+  }
+}
+
+async function renderReceived() {
+  const items = await api.listSharedSuggestions(user.uid);
+  const list = $("receivedList");
+  list.replaceChildren();
+  if (!items.length) {
+    list.append(el("p", language === "bn" ? "এখনো কোনো সাজেশন পাওয়া যায়নি।" : "No suggestions received yet."));
+    return;
+  }
+  for (const item of items) {
+    const card = el("div", "", "card");
+    const info = el("div");
+    info.append(el("strong", item.entry?.subject || t("shareTitle")));
+    if (item.entry?.source) info.append(el("small", item.entry.source));
+    if (item.entry?.suggestionText) info.append(el("small", item.entry.suggestionText));
+    if (item.entry?.suggestion?.url) {
+      const link = el("a", t("viewSuggestion"), "suggestion");
+      link.href = item.entry.suggestion.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      info.append(link);
+    }
+    info.append(el("small", `${language === "bn" ? "শেয়ার করেছেন" : "Shared by"}: @${item.senderUsername}`));
+    card.append(info);
+    list.append(card);
+  }
+}
+
+function openShare(entry) {
+  $("shareEntryId").value = entry.id;
+  $("recipientUsername").value = "";
+  $("shareError").textContent = "";
+  const preview = $("sharePreview");
+  preview.replaceChildren();
+  const info = el("div");
+  info.append(el("strong", entry.subject));
+  if (entry.suggestionText) info.append(el("small", entry.suggestionText));
+  if (entry.suggestion?.name) info.append(el("small", entry.suggestion.name));
+  preview.append(info);
+  show("share");
+}
+
+async function openConversation(recipient) {
+  const chatId = api.chatId(user.uid, recipient.uid);
+  await api.openChat(chatId, [user.uid, recipient.uid], {
+    [user.uid]: user.name,
+    [recipient.uid]: recipient.name
+  });
+  activeChatId = chatId;
+  $("conversationTitle").textContent = recipient.name;
+  show("conversation");
+  await renderMessages();
+}
+
+async function renderMessages() {
+  if (!activeChatId) return;
+  const messages = await api.listMessages(activeChatId);
+  const box = $("chatMessages");
+  box.replaceChildren();
+  for (const message of messages) {
+    const bubble = el("div", message.text, "chat-bubble");
+    if (message.senderUid === user.uid) bubble.classList.add("mine");
+    box.append(bubble);
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+async function renderChats() {
+  const chats = await api.listChats(user.uid);
+  const list = $("chatContacts");
+  list.replaceChildren();
+  if (!chats.length) {
+    list.append(el("p", language === "bn" ? "কোনো চ্যাট নেই।" : "No chats yet."));
+    return;
+  }
+  for (const chat of chats) {
+    const otherUid = chat.participantIds.find(uid => uid !== user.uid);
+    const row = el("div", "", "contact-row");
+    row.append(el("strong", chat.names?.[otherUid] || t("chatTitle")));
+    const open = el("button", t("chat"));
+    open.onclick = () => openConversation({ uid: otherUid, name: chat.names?.[otherUid] || t("chatTitle") });
+    row.append(open);
+    list.append(row);
   }
 }
 
@@ -403,6 +667,7 @@ async function openHome(name) {
   $("date").value = today();
   show("home");
   await render();
+  await renderReceived();
 }
 
 function updateWelcome() {
@@ -417,9 +682,16 @@ async function handleUser(currentUser) {
   }
 
   try {
-    const name = await api.getName(currentUser.uid);
-    if (name) await openHome(name);
-    else show("profile");
+    const profile = await api.getProfile(currentUser.uid);
+    if (profile.name && profile.username) {
+      user.name = profile.name;
+      user.username = profile.username;
+      await openHome(profile.name);
+    } else {
+      $("nameInput").value = profile.name || "";
+      $("usernameInput").value = profile.username || "";
+      show("profile");
+    }
   } catch (err) {
     show("login");
     $("loginError").textContent = t("dataError") + ": " + err.message;
@@ -458,16 +730,94 @@ $("logoutBtn").onclick = async () => {
   }
 };
 
+$("shareNavBtn").onclick = async () => {
+  const entries = await api.list(user.uid);
+  const entry = entries.find(item => item.suggestion || item.suggestionText);
+  if (entry) openShare(entry);
+  else show("home");
+};
+$("chatNavBtn").onclick = async () => {
+  show("chat");
+  await renderChats();
+};
+$("shareBackBtn").onclick = () => show("home");
+$("chatBackBtn").onclick = () => show("home");
+$("conversationBackBtn").onclick = async () => {
+  show("chat");
+  await renderChats();
+};
+
+$("shareForm").onsubmit = async event => {
+  event.preventDefault();
+  $("sendShareBtn").disabled = true;
+  $("shareError").textContent = "";
+  try {
+    const recipient = await api.findByUsername($("recipientUsername").value);
+    if (!recipient) throw new Error(t("userNotFound"));
+    const entries = await api.list(user.uid);
+    const entry = entries.find(item => item.id === $("shareEntryId").value);
+    if (!entry) throw new Error(t("dataError"));
+    await api.shareSuggestion(recipient.uid, {
+      senderUid: user.uid,
+      senderName: user.name,
+      senderUsername: user.username,
+      entry,
+      created: Date.now()
+    });
+    $("shareError").className = "profile-message";
+    $("shareError").textContent = t("shareSent");
+  } catch (err) {
+    $("shareError").className = "error";
+    $("shareError").textContent = err.message;
+  } finally {
+    $("sendShareBtn").disabled = false;
+  }
+};
+
+$("chatSearchForm").onsubmit = async event => {
+  event.preventDefault();
+  try {
+    const recipient = await api.findByUsername($("chatUsername").value);
+    if (!recipient) throw new Error(t("userNotFound"));
+    if (recipient.uid === user.uid) throw new Error(t("userNotFound"));
+    $("chatUsername").value = "";
+    await openConversation(recipient);
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+$("messageForm").onsubmit = async event => {
+  event.preventDefault();
+  const text = $("messageInput").value.trim();
+  if (!text || !activeChatId) return;
+  try {
+    await api.sendMessage(activeChatId, {
+      senderUid: user.uid,
+      text,
+      created: Date.now()
+    });
+    $("messageInput").value = "";
+    await renderMessages();
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
 $("nameForm").onsubmit = async event => {
   event.preventDefault();
   const name = $("nameInput").value.trim();
-  if (!name) return;
+  const username = $("usernameInput").value.trim();
+  if (!name || !username) return;
+  $("profileMessage").textContent = "";
 
   try {
-    await api.setName(user.uid, name);
+    await api.setProfile(user.uid, name, username);
+    user.name = name;
+    user.username = username.trim().replace(/^@/, "").toLowerCase();
     await openHome(name);
   } catch (err) {
-    alert(t("saveError") + ": " + err.message);
+    $("profileMessage").textContent = err.message;
   }
 };
 
@@ -485,10 +835,11 @@ $("entryForm").onsubmit = async event => {
       unit: $("unit").value,
       date: $("date").value,
       created: Date.now(),
-      suggestion
+      suggestion,
+      suggestionText: $("suggestionText").value.trim()
     });
 
-    ["subject", "source", "amount"].forEach(id => $(id).value = "");
+    ["subject", "source", "amount", "suggestionText"].forEach(id => $(id).value = "");
     $("suggestionFile").value = "";
     await render();
   } catch (err) {
