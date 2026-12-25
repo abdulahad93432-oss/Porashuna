@@ -552,10 +552,13 @@ async function firebaseBackend() {
       }, { merge: true });
     },
     async listChats(uid) {
-      const snapshot = await F.getDocs(F.collection(db, "chats"));
+      const chats = F.query(
+        F.collection(db, "chats"),
+        F.where("participantIds", "array-contains", uid)
+      );
+      const snapshot = await F.getDocs(chats);
       return snapshot.docs
         .map(doc => ({ id: doc.id, ...doc.data() }))
-        .filter(chat => chat.participantIds?.includes(uid))
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     },
     async listMessages(chatId) {
