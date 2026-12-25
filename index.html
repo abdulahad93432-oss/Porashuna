@@ -49,6 +49,10 @@
   .suggestion:hover { text-decoration: underline; }
   .nav-actions { display:flex; gap:8px; align-items:center; }
   .nav-actions button { width:auto; padding:8px 10px; }
+  .welcome-info { display:grid; gap:4px; min-width:0; }
+  .username-display { display:flex; align-items:center; gap:7px; color:#146c5a; font-size:.9rem; }
+  .copy-username { width:auto; padding:4px 8px; border:1px solid #d5e2dc; background:#edf4f1; color:#146c5a; font-size:.78rem; }
+  .copy-username:hover:not(:disabled) { background:#e1eee8; box-shadow:none; }
   .two-actions { display:flex; gap:8px; margin-top:8px; }
   .two-actions button { flex:1; padding:9px 10px; }
   .share-button { background:#edf4f1; color:#146c5a; }
@@ -145,7 +149,13 @@
 
 <section id="home" class="screen">
   <header>
-    <strong id="hello"></strong>
+    <div class="welcome-info">
+      <strong id="hello"></strong>
+      <div class="username-display">
+        <span id="usernameDisplay"></span>
+        <button id="copyUsernameBtn" class="copy-username" type="button" aria-live="polite">কপি</button>
+      </div>
+    </div>
     <div class="nav-actions">
       <button id="chatNavBtn" type="button">চ্যাট</button>
       <button id="shareNavBtn" type="button">শেয়ার</button>
@@ -281,6 +291,9 @@ const translations = {
     dataError: "ডেটা আনা যায়নি",
     firebaseError: "Firebase লোড হয়নি",
     welcome: "স্বাগতম",
+    copyUsername: "কপি",
+    usernameCopied: "কপি হয়েছে",
+    usernameCopyFailed: "কপি করা যায়নি",
     units: { page: "পৃষ্ঠা", chapter: "অধ্যায়", question: "প্রশ্ন", hour: "ঘণ্টা", minute: "মিনিট" }
   },
   en: {
@@ -332,6 +345,9 @@ const translations = {
     dataError: "Could not load data",
     firebaseError: "Could not load Firebase",
     welcome: "Welcome",
+    copyUsername: "Copy",
+    usernameCopied: "Copied",
+    usernameCopyFailed: "Couldn't copy",
     units: { page: "pages", chapter: "chapters", question: "questions", hour: "hours", minute: "minutes" }
   }
 };
@@ -364,6 +380,7 @@ function applyLanguage() {
   $("startChatBtn").textContent = t("startChat");
   $("messageInput").placeholder = t("messagePlaceholder");
   $("sendMessageBtn").textContent = t("sendMessage");
+  $("copyUsernameBtn").textContent = t("copyUsername");
   $("logoutBtn").textContent = t("logout");
   $("todayTitle").textContent = t("todayTitle");
   $("subject").placeholder = t("subjectPlaceholder");
@@ -763,6 +780,38 @@ async function openHome(name) {
 
 function updateWelcome() {
   if (user?.name) $("hello").textContent = t("welcome") + ", " + user.name + " 👋";
+  $("usernameDisplay").textContent = user?.username ? "@" + user.username : "";
+  $("copyUsernameBtn").hidden = !user?.username;
+}
+
+async function copyUsername() {
+  const username = user?.username ? "@" + user.username : "";
+  if (!username) return;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(username);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = username;
+      input.setAttribute("readonly", "");
+      input.style.position = "fixed";
+      input.style.opacity = "0";
+      document.body.append(input);
+      input.select();
+      const copied = document.execCommand("copy");
+      input.remove();
+      if (!copied) throw new Error(t("usernameCopyFailed"));
+    }
+    $("copyUsernameBtn").textContent = t("usernameCopied");
+    setTimeout(() => {
+      $("copyUsernameBtn").textContent = t("copyUsername");
+    }, 1800);
+  } catch (err) {
+    $("copyUsernameBtn").textContent = t("usernameCopyFailed");
+    setTimeout(() => {
+      $("copyUsernameBtn").textContent = t("copyUsername");
+    }, 1800);
+  }
 }
 
 async function handleUser(currentUser) {
@@ -821,6 +870,7 @@ $("logoutBtn").onclick = async () => {
     alert(t("logoutError") + ": " + err.message);
   }
 };
+$("copyUsernameBtn").onclick = copyUsername;
 
 $("shareNavBtn").onclick = async () => {
   const entries = await api.list(user.uid);
