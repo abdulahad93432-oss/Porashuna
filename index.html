@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#146c5a">
+<link rel="icon" type="image/webp" href="assets/porashuna-logo.webp">
+<link rel="apple-touch-icon" href="assets/porashuna-logo.webp">
 <title>Porashuna — প্রতিদিনের পড়ার হিসাব</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
@@ -20,6 +22,7 @@
   }
   #splash.active { background: linear-gradient(145deg, #146c5a, #238a6e); color: #fff; }
   #splash h1 { font-size: clamp(2.4rem, 10vw, 3.2rem); }
+  .splash-logo { width: min(78vw, 330px); height: auto; margin: 0 auto; filter: drop-shadow(0 18px 28px #0d4a3d35); }
   #splash p { color: #e0f2e9; font-size: 1.1rem; }
   h1 { font-size: 2rem; letter-spacing: -.03em; }
   h2 { font-size: 1.15rem; margin: 22px 0 10px; }
@@ -40,7 +43,8 @@
   .date { margin: 16px 0 8px; font-weight: 700; color: #146c5a; }
   .error { color: #b3261e; font-size: .9rem; }
   .auth-card { width: 100%; padding: 30px 24px; background: #fff; border: 1px solid #e2ece7; border-radius: 24px; box-shadow: 0 18px 50px #173b2b14; }
-  .brand-mark { display: grid; place-items: center; width: 58px; height: 58px; margin: 0 auto 8px; border-radius: 18px; background: #e8f5ef; font-size: 1.8rem; }
+  .brand-mark { display: grid; place-items: center; width: 78px; height: 78px; margin: 0 auto 8px; border-radius: 18px; background: #e8f5ef; overflow: hidden; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: cover; }
   .auth-card > p { color: #5d716b; margin: 8px 0 22px; }
   .google-button { display: flex; align-items: center; justify-content: center; gap: 12px; background: #fff; color: #26332e; border: 1px solid #d5e0da; box-shadow: 0 2px 6px #173b2b0c; }
   .google-button:hover:not(:disabled) { background: #f8fbf9; border-color: #b9ccc2; }
@@ -62,14 +66,14 @@
 <body>
 
 <section id="splash" class="screen active">
-  <h1>📚 Porashuna</h1>
+  <img class="splash-logo" src="assets/porashuna-logo.webp" alt="Porashuna">
   <p>প্রতিদিনের পড়ার হিসাব</p>
 </section>
 
 <section id="login" class="screen">
   <div class="auth-card">
     <button id="loginLangBtn" class="language-switch" type="button" aria-label="Change language">EN</button>
-    <div class="brand-mark" aria-hidden="true">📚</div>
+    <div class="brand-mark" aria-hidden="true"><img src="assets/porashuna-logo.webp" alt=""></div>
     <h1>Porashuna</h1>
     <p id="loginDesc">আপনার প্রতিদিনের পড়াশোনা গুছিয়ে রাখুন। শুরু করতে Google বা Facebook অ্যাকাউন্ট দিয়ে লগ ইন করুন।</p>
     <button id="googleBtn" class="google-button" type="button">
