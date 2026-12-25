@@ -123,7 +123,8 @@
   <h2 id="profileTitle">আপনার প্রোফাইল তৈরি করুন</h2>
   <form id="nameForm">
     <input id="nameInput" placeholder="আপনার নাম" maxlength="40" required>
-    <input id="usernameInput" placeholder="ইউজারনেম (a-z, 0-9, _)" maxlength="30" pattern="[A-Za-z0-9_]+" required>
+    <input id="usernameInput" placeholder="যেমন: porashuna_123" maxlength="30" pattern="[A-Za-z0-9_]+" aria-describedby="usernameHelp" required>
+    <p id="usernameHelp" class="profile-message"></p>
     <p id="profileMessage" class="profile-message"></p>
     <button id="createAccountBtn">অ্যাকাউন্ট তৈরি করুন</button>
   </form>
@@ -225,7 +226,8 @@ const translations = {
     loginNote: "আপনার পড়ার নোট এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।",
     profileTitle: "আপনার প্রোফাইল তৈরি করুন",
     namePlaceholder: "আপনার নাম",
-    usernamePlaceholder: "ইউজারনেম (a-z, 0-9, _)",
+    usernamePlaceholder: "যেমন: porashuna_123",
+    usernameHelp: "ইউনিক ইউজারনেম দিন—সর্বোচ্চ ৩০ অক্ষর। ইংরেজি অক্ষর (a–z), সংখ্যা (0–9) ও আন্ডারস্কোর (_) ব্যবহার করা যাবে; স্পেস, @ বা অন্য চিহ্ন নয়। বড় হাতের অক্ষর ছোট হাতের হিসেবে ধরা হবে। অন্যরা এই ইউজারনেম দিয়ে আপনাকে খুঁজে সাজেশন শেয়ার বা চ্যাট করতে পারবে।",
     createAccount: "অ্যাকাউন্ট তৈরি করুন",
     usernameTaken: "এই ইউজারনেমটি আগে নেওয়া হয়েছে",
     invalidUsername: "ইউজারনেমে শুধু ইংরেজি অক্ষর, সংখ্যা ও _ ব্যবহার করুন",
@@ -274,7 +276,8 @@ const translations = {
     loginNote: "Your study notes will stay saved with this account.",
     profileTitle: "Create your profile",
     namePlaceholder: "Your name",
-    usernamePlaceholder: "Username (a-z, 0-9, _)",
+    usernamePlaceholder: "For example: porashuna_123",
+    usernameHelp: "Choose a unique username, up to 30 characters. Use English letters (a–z), numbers (0–9), and underscores (_); no spaces, @, or other symbols. Capital letters are treated as lowercase. Others can use it to find you, share suggestions, and chat.",
     createAccount: "Create account",
     usernameTaken: "This username is already taken",
     invalidUsername: "Use only letters, numbers, and underscore",
@@ -333,6 +336,7 @@ function applyLanguage() {
   $("profileTitle").textContent = t("profileTitle");
   $("nameInput").placeholder = t("namePlaceholder");
   $("usernameInput").placeholder = t("usernamePlaceholder");
+  $("usernameHelp").textContent = t("usernameHelp");
   $("createAccountBtn").textContent = t("createAccount");
   $("chatNavBtn").textContent = t("chat");
   $("shareNavBtn").textContent = t("share");
