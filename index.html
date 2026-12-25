@@ -47,6 +47,13 @@
   .google-button:hover:not(:disabled) { background: #f8fbf9; border-color: #b9ccc2; }
   .google-icon { width: 20px; height: 20px; flex: 0 0 20px; }
   .login-note { margin-top: 14px; color: #71817a; font-size: .82rem; }
+  .facebook-button { display: flex; align-items: center; justify-content: center; gap: 12px; background: #1877f2; color: #fff; border: 0; margin-top: 10px; }
+  .facebook-button:hover:not(:disabled) { background: #1468d6; box-shadow: 0 6px 16px #1877f230; }
+  .facebook-icon { width: 20px; height: 20px; flex: 0 0 20px; }
+  .language-switch { width: auto; min-width: 64px; padding: 8px 12px; background: #edf4f1; color: #146c5a; border: 1px solid #d5e2dc; }
+  .language-switch:hover:not(:disabled) { background: #e1eee8; box-shadow: none; }
+  .auth-card .language-switch { display: block; margin: 0 0 12px auto; }
+  #profile .language-switch { align-self: flex-end; margin-bottom: -4px; }
   @media (max-width: 380px) {
     .auth-card { padding: 26px 18px; }
     .row { grid-template-columns: 1fr; }
@@ -62,9 +69,10 @@
 
 <section id="login" class="screen">
   <div class="auth-card">
+    <button id="loginLangBtn" class="language-switch" type="button" aria-label="Change language">EN</button>
     <div class="brand-mark" aria-hidden="true">📚</div>
     <h1>Porashuna</h1>
-    <p>আপনার প্রতিদিনের পড়াশোনা গুছিয়ে রাখুন। শুরু করতে Google অ্যাকাউন্ট দিয়ে লগ ইন করুন।</p>
+    <p id="loginDesc">আপনার প্রতিদিনের পড়াশোনা গুছিয়ে রাখুন। শুরু করতে Google বা Facebook অ্যাকাউন্ট দিয়ে লগ ইন করুন।</p>
     <button id="googleBtn" class="google-button" type="button">
       <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
         <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -72,46 +80,56 @@
         <path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.97-6.19z"/>
         <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.63-5.91c-2.12 1.42-4.84 2.26-8.27 2.26-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
       </svg>
-      <span>Log in with Google</span>
+      <span id="googleText">Log in with Google</span>
     </button>
-    <p class="login-note">আপনার পড়ার নোট এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
+    <button id="facebookBtn" class="facebook-button" type="button">
+      <svg class="facebook-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.931-1.956 1.887v2.263h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
+      </svg>
+      <span id="facebookText">Continue with Facebook</span>
+    </button>
+    <p id="loginNote" class="login-note">আপনার পড়ার নোট এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।</p>
     <p id="loginError" class="error" role="alert"></p>
   </div>
 </section>
 
 <section id="profile" class="screen">
-  <h2>আপনার নাম দিয়ে অ্যাকাউন্ট তৈরি করুন</h2>
+  <button id="profileLangBtn" class="language-switch" type="button" aria-label="Change language">EN</button>
+  <h2 id="profileTitle">আপনার নাম দিয়ে অ্যাকাউন্ট তৈরি করুন</h2>
   <form id="nameForm">
     <input id="nameInput" placeholder="আপনার নাম" maxlength="40" required>
-    <button>অ্যাকাউন্ট তৈরি করুন</button>
+    <button id="createAccountBtn">অ্যাকাউন্ট তৈরি করুন</button>
   </form>
 </section>
 
 <section id="home" class="screen">
   <header>
     <strong id="hello"></strong>
-    <button id="logoutBtn">Log out</button>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button id="homeLangBtn" class="language-switch" type="button" aria-label="Change language">EN</button>
+      <button id="logoutBtn">Log out</button>
+    </div>
   </header>
 
-  <h2>আজ কী পড়লেন?</h2>
+  <h2 id="todayTitle">আজ কী পড়লেন?</h2>
   <form id="entryForm">
     <input id="subject" placeholder="বিষয় (যেমন: গণিত)" maxlength="60" required>
     <input id="source" placeholder="কোথা থেকে (বই / অধ্যায় / ভিডিও)" maxlength="120" required>
     <div class="row">
       <input id="amount" type="number" min="0.5" step="0.5" placeholder="কতটুকু" required>
       <select id="unit">
-        <option>পৃষ্ঠা</option>
-        <option>অধ্যায়</option>
-        <option>প্রশ্ন</option>
-        <option>ঘণ্টা</option>
-        <option>মিনিট</option>
+        <option value="page">পৃষ্ঠা</option>
+        <option value="chapter">অধ্যায়</option>
+        <option value="question">প্রশ্ন</option>
+        <option value="hour">ঘণ্টা</option>
+        <option value="minute">মিনিট</option>
       </select>
     </div>
     <input id="date" type="date" required>
     <button id="saveBtn">সেভ করুন</button>
   </form>
 
-  <h2>আমার পড়ার খাতা</h2>
+  <h2 id="bookTitle">আমার পড়ার খাতা</h2>
   <div id="list"></div>
 </section>
 
@@ -129,6 +147,115 @@ const firebaseConfig = {
 const $ = id => document.getElementById(id);
 const show = id => document.querySelectorAll(".screen")
   .forEach(s => s.classList.toggle("active", s.id === id));
+
+const translations = {
+  bn: {
+    loginDesc: "আপনার প্রতিদিনের পড়াশোনা গুছিয়ে রাখুন। শুরু করতে Google বা Facebook অ্যাকাউন্ট দিয়ে লগ ইন করুন।",
+    googleText: "Google দিয়ে লগ ইন",
+    facebookText: "Facebook দিয়ে চালিয়ে যান",
+    loginNote: "আপনার পড়ার নোট এই অ্যাকাউন্টের সঙ্গে সংরক্ষিত থাকবে।",
+    profileTitle: "আপনার নাম দিয়ে অ্যাকাউন্ট তৈরি করুন",
+    namePlaceholder: "আপনার নাম",
+    createAccount: "অ্যাকাউন্ট তৈরি করুন",
+    logout: "লগ আউট",
+    todayTitle: "আজ কী পড়লেন?",
+    subjectPlaceholder: "বিষয় (যেমন: গণিত)",
+    sourcePlaceholder: "কোথা থেকে (বই / অধ্যায় / ভিডিও)",
+    amountPlaceholder: "কতটুকু",
+    save: "সেভ করুন",
+    bookTitle: "আমার পড়ার খাতা",
+    empty: "এখনো কিছু লেখা হয়নি।",
+    delete: "মুছুন",
+    confirmDelete: "এটা মুছে ফেলবেন?",
+    deleteError: "মুছতে সমস্যা হয়েছে",
+    logoutError: "লগ আউট হয়নি",
+    saveError: "সেভ হয়নি",
+    loginError: "লগ ইন হয়নি",
+    dataError: "ডেটা আনা যায়নি",
+    firebaseError: "Firebase লোড হয়নি",
+    welcome: "স্বাগতম",
+    units: { page: "পৃষ্ঠা", chapter: "অধ্যায়", question: "প্রশ্ন", hour: "ঘণ্টা", minute: "মিনিট" }
+  },
+  en: {
+    loginDesc: "Keep track of your daily study. Log in with Google or Facebook to get started.",
+    googleText: "Continue with Google",
+    facebookText: "Continue with Facebook",
+    loginNote: "Your study notes will stay saved with this account.",
+    profileTitle: "Create your account with your name",
+    namePlaceholder: "Your name",
+    createAccount: "Create account",
+    logout: "Log out",
+    todayTitle: "What did you study today?",
+    subjectPlaceholder: "Subject (for example: Mathematics)",
+    sourcePlaceholder: "Source (book / chapter / video)",
+    amountPlaceholder: "Amount",
+    save: "Save",
+    bookTitle: "My study log",
+    empty: "No study entries yet.",
+    delete: "Delete",
+    confirmDelete: "Delete this entry?",
+    deleteError: "Could not delete",
+    logoutError: "Could not log out",
+    saveError: "Could not save",
+    loginError: "Could not log in",
+    dataError: "Could not load data",
+    firebaseError: "Could not load Firebase",
+    welcome: "Welcome",
+    units: { page: "pages", chapter: "chapters", question: "questions", hour: "hours", minute: "minutes" }
+  }
+};
+
+let language = localStorage.getItem("porashuna-language") === "en" ? "en" : "bn";
+const t = key => translations[language][key];
+
+function applyLanguage() {
+  document.documentElement.lang = language === "bn" ? "bn" : "en";
+  document.title = language === "bn"
+    ? "Porashuna — প্রতিদিনের পড়ার হিসাব"
+    : "Porashuna — Daily Study Tracker";
+  $("loginDesc").textContent = t("loginDesc");
+  $("googleText").textContent = t("googleText");
+  $("facebookText").textContent = t("facebookText");
+  $("loginNote").textContent = t("loginNote");
+  $("profileTitle").textContent = t("profileTitle");
+  $("nameInput").placeholder = t("namePlaceholder");
+  $("createAccountBtn").textContent = t("createAccount");
+  $("logoutBtn").textContent = t("logout");
+  $("todayTitle").textContent = t("todayTitle");
+  $("subject").placeholder = t("subjectPlaceholder");
+  $("source").placeholder = t("sourcePlaceholder");
+  $("amount").placeholder = t("amountPlaceholder");
+  $("saveBtn").textContent = t("save");
+  $("bookTitle").textContent = t("bookTitle");
+
+  Array.from($("unit").options).forEach((option, index) => {
+    const keys = ["page", "chapter", "question", "hour", "minute"];
+    option.value = keys[index];
+    option.textContent = t("units")[keys[index]];
+  });
+
+  document.querySelectorAll(".language-switch").forEach(button => {
+    button.textContent = language === "bn" ? "EN" : "বাংলা";
+  });
+  if (user) updateWelcome();
+  if ($("list").children.length) render();
+}
+
+function setLanguage(nextLanguage) {
+  language = nextLanguage;
+  localStorage.setItem("porashuna-language", language);
+  applyLanguage();
+}
+
+function unitLabel(value) {
+  if (translations.bn.units[value]) return t("units")[value];
+  const oldValue = Object.entries(translations.bn.units).find(([, label]) => label === value);
+  return oldValue ? t("units")[oldValue[0]] : value;
+}
+
+["loginLangBtn", "profileLangBtn", "homeLangBtn"].forEach(id => {
+  $(id).onclick = () => setLanguage(language === "bn" ? "en" : "bn");
+});
 
 const today = () => {
   const d = new Date();
@@ -151,6 +278,7 @@ async function firebaseBackend() {
   return {
     start(cb) { A.onAuthStateChanged(auth, cb); },
     login: () => A.signInWithPopup(auth, new A.GoogleAuthProvider()),
+    facebookLogin: () => A.signInWithPopup(auth, new A.FacebookAuthProvider()),
     logout: () => A.signOut(auth),
     async getName(uid) {
       return (await F.getDoc(F.doc(db, "users", uid))).data()?.name ?? "";
@@ -181,7 +309,7 @@ async function render() {
   list.replaceChildren();
 
   if (!items.length) {
-    list.append(el("p", "এখনো কিছু লেখা হয়নি।"));
+    list.append(el("p", t("empty")));
     return;
   }
 
@@ -189,7 +317,7 @@ async function render() {
   for (const entry of items) {
     if (entry.date !== lastDate) {
       lastDate = entry.date;
-      const label = new Date(entry.date + "T00:00").toLocaleDateString("bn-BD", {
+      const label = new Date(entry.date + "T00:00").toLocaleDateString(language === "bn" ? "bn-BD" : "en-US", {
         day: "numeric", month: "long", year: "numeric"
       });
       list.append(el("div", label, "date"));
@@ -200,17 +328,17 @@ async function render() {
     info.append(
       el("strong", entry.subject),
       el("small", entry.source),
-      el("small", `${entry.amount} ${entry.unit}`)
+      el("small", `${entry.amount} ${unitLabel(entry.unit)}`)
     );
 
-    const del = el("button", "মুছুন", "del");
+    const del = el("button", t("delete"), "del");
     del.onclick = async () => {
-      if (!confirm("এটা মুছে ফেলবেন?")) return;
+      if (!confirm(t("confirmDelete"))) return;
       try {
         await api.remove(user.uid, entry.id);
         await render();
       } catch (err) {
-        alert("মুছতে সমস্যা হয়েছে: " + err.message);
+        alert(t("deleteError") + ": " + err.message);
       }
     };
 
@@ -220,10 +348,15 @@ async function render() {
 }
 
 async function openHome(name) {
-  $("hello").textContent = "স্বাগতম, " + name + " 👋";
+  user.name = name;
+  updateWelcome();
   $("date").value = today();
   show("home");
   await render();
+}
+
+function updateWelcome() {
+  if (user?.name) $("hello").textContent = t("welcome") + ", " + user.name + " 👋";
 }
 
 async function handleUser(currentUser) {
@@ -239,7 +372,7 @@ async function handleUser(currentUser) {
     else show("profile");
   } catch (err) {
     show("login");
-    $("loginError").textContent = "ডেটা আনা যায়নি: " + err.message;
+    $("loginError").textContent = t("dataError") + ": " + err.message;
   }
 }
 
@@ -249,9 +382,21 @@ $("googleBtn").onclick = async () => {
   try {
     await api.login();
   } catch (err) {
-    $("loginError").textContent = "Log in হয়নি: " + err.message;
+    $("loginError").textContent = t("loginError") + ": " + err.message;
   } finally {
     $("googleBtn").disabled = false;
+  }
+};
+
+$("facebookBtn").onclick = async () => {
+  $("loginError").textContent = "";
+  $("facebookBtn").disabled = true;
+  try {
+    await api.facebookLogin();
+  } catch (err) {
+    $("loginError").textContent = t("loginError") + ": " + err.message;
+  } finally {
+    $("facebookBtn").disabled = false;
   }
 };
 
@@ -259,7 +404,7 @@ $("logoutBtn").onclick = async () => {
   try {
     await api.logout();
   } catch (err) {
-    alert("Log out হয়নি: " + err.message);
+    alert(t("logoutError") + ": " + err.message);
   }
 };
 
@@ -272,7 +417,7 @@ $("nameForm").onsubmit = async event => {
     await api.setName(user.uid, name);
     await openHome(name);
   } catch (err) {
-    alert("সেভ হয়নি: " + err.message);
+    alert(t("saveError") + ": " + err.message);
   }
 };
 
@@ -293,7 +438,7 @@ $("entryForm").onsubmit = async event => {
     ["subject", "source", "amount"].forEach(id => $(id).value = "");
     await render();
   } catch (err) {
-    alert("সেভ হয়নি: " + err.message);
+    alert(t("saveError") + ": " + err.message);
   } finally {
     $("saveBtn").disabled = false;
   }
@@ -305,10 +450,11 @@ async function startApp() {
     api.start(handleUser);
   } catch (err) {
     show("login");
-    $("loginError").textContent = "Firebase লোড হয়নি: " + err.message;
+    $("loginError").textContent = t("firebaseError") + ": " + err.message;
   }
 }
 
+applyLanguage();
 setTimeout(startApp, 1000);
 </script>
 </body>
