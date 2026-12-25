@@ -56,6 +56,11 @@
   .back-button { width:auto; margin-bottom:16px; background:#edf4f1; color:#146c5a; }
   .back-button:hover:not(:disabled) { background:#dceae3; color:#146c5a; }
   .profile-message, .chat-message { color:#71817a; font-size:.88rem; }
+  .username-field { display:flex; align-items:center; gap:0; width:100%; overflow:hidden; border:1px solid #d5e2dc; border-radius:12px; background:#fff; }
+  .username-field:focus-within { outline:3px solid #bde8d7; border-color:#238a6e; }
+  .username-prefix { padding:0 0 0 14px; color:#146c5a; font-weight:700; }
+  .username-field input { border:0; outline:0; }
+  .username-field input:focus { outline:0; }
   .contact-row { display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fff; border:1px solid #e4ece8; border-radius:12px; padding:12px; margin-bottom:8px; }
   .contact-row button { width:auto; padding:8px 11px; }
   .chat-box { display:grid; gap:8px; max-height:45vh; overflow-y:auto; margin:12px 0; padding:4px; }
@@ -123,7 +128,10 @@
   <h2 id="profileTitle">আপনার প্রোফাইল তৈরি করুন</h2>
   <form id="nameForm">
     <input id="nameInput" placeholder="আপনার নাম" maxlength="40" required>
-    <input id="usernameInput" placeholder="যেমন: porashuna_123" maxlength="30" pattern="[A-Za-z0-9_]+" aria-describedby="usernameHelp" required>
+    <div class="username-field">
+      <span class="username-prefix" aria-hidden="true">@</span>
+      <input id="usernameInput" placeholder="যেমন: porashuna_123" maxlength="30" pattern="[A-Za-z0-9_]+" aria-label="Username" aria-describedby="usernameHelp" required>
+    </div>
     <p id="usernameHelp" class="profile-message"></p>
     <p id="profileMessage" class="profile-message"></p>
     <button id="createAccountBtn">অ্যাকাউন্ট তৈরি করুন</button>
