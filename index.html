@@ -40,6 +40,12 @@
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .card { background: #fff; border: 1px solid #e4ece8; border-radius: 14px; padding: 14px; margin-bottom: 9px; display: flex; justify-content: space-between; gap: 10px; box-shadow: 0 3px 12px #163c2b0a; }
   .card small { color: #5d716b; display: block; margin-top: 3px; }
+  .file-field { background: #fff; border: 1px solid #d5e2dc; border-radius: 12px; padding: 12px 14px; }
+  .file-field label { display: block; margin-bottom: 7px; color: #3f574f; font-size: .92rem; font-weight: 650; }
+  .file-field input { padding: 0; border: 0; border-radius: 0; }
+  .file-field small { display: block; margin-top: 6px; color: #71817a; }
+  .suggestion { display: inline-block; margin-top: 7px; color: #146c5a; font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+  .suggestion:hover { text-decoration: underline; }
   .date { margin: 16px 0 8px; font-weight: 700; color: #146c5a; }
   .error { color: #b3261e; font-size: .9rem; }
   .auth-card { width: 100%; padding: 30px 24px; background: #fff; border: 1px solid #e2ece7; border-radius: 24px; box-shadow: 0 18px 50px #173b2b14; }
@@ -129,6 +135,11 @@
       </select>
     </div>
     <input id="date" type="date" required>
+    <div class="file-field">
+      <label id="suggestionLabel" for="suggestionFile">সাজেশন ফাইল (ঐচ্ছিক)</label>
+      <input id="suggestionFile" type="file">
+      <small id="suggestionHelp">যেকোনো ফাইল</small>
+    </div>
     <button id="saveBtn">সেভ করুন</button>
   </form>
 
@@ -166,6 +177,9 @@ const translations = {
     sourcePlaceholder: "কোথা থেকে (বই / অধ্যায় / ভিডিও)",
     amountPlaceholder: "কতটুকু",
     save: "সেভ করুন",
+    suggestionLabel: "সাজেশন ফাইল (ঐচ্ছিক)",
+    suggestionHelp: "যেকোনো ফাইল",
+    viewSuggestion: "সাজেশন দেখুন",
     bookTitle: "আমার পড়ার খাতা",
     empty: "এখনো কিছু লেখা হয়নি।",
     delete: "মুছুন",
@@ -193,6 +207,9 @@ const translations = {
     sourcePlaceholder: "Source (book / chapter / video)",
     amountPlaceholder: "Amount",
     save: "Save",
+    suggestionLabel: "Suggestion file (optional)",
+    suggestionHelp: "Any file",
+    viewSuggestion: "View suggestion",
     bookTitle: "My study log",
     empty: "No study entries yet.",
     delete: "Delete",
@@ -229,6 +246,8 @@ function applyLanguage() {
   $("source").placeholder = t("sourcePlaceholder");
   $("amount").placeholder = t("amountPlaceholder");
   $("saveBtn").textContent = t("save");
+  $("suggestionLabel").textContent = t("suggestionLabel");
+  $("suggestionHelp").textContent = t("suggestionHelp");
   $("bookTitle").textContent = t("bookTitle");
 
   Array.from($("unit").options).forEach((option, index) => {
@@ -268,14 +287,16 @@ const today = () => {
 
 async function firebaseBackend() {
   const base = "https://www.gstatic.com/firebasejs/10.12.2/";
-  const [{ initializeApp }, A, F] = await Promise.all([
+  const [{ initializeApp }, A, F, S] = await Promise.all([
     import(base + "firebase-app.js"),
     import(base + "firebase-auth.js"),
-    import(base + "firebase-firestore.js")
+    import(base + "firebase-firestore.js"),
+    import(base + "firebase-storage.js")
   ]);
   const app = initializeApp(firebaseConfig);
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
+  const storage = S.getStorage(app);
   const entries = uid => F.collection(db, "users", uid, "entries");
 
   return {
@@ -291,7 +312,25 @@ async function firebaseBackend() {
       return (await F.getDocs(entries(uid))).docs.map(d => ({ ...d.data(), id: d.id }));
     },
     add: (uid, entry) => F.addDoc(entries(uid), entry),
-    remove: (uid, id) => F.deleteDoc(F.doc(db, "users", uid, "entries", id))
+    async remove(uid, id, suggestionPath) {
+      if (suggestionPath) {
+        await S.deleteObject(S.ref(storage, suggestionPath));
+      }
+      await F.deleteDoc(F.doc(db, "users", uid, "entries", id));
+    },
+    async uploadSuggestion(uid, file) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const path = `users/${uid}/suggestions/${Date.now()}-${safeName}`;
+      const fileRef = S.ref(storage, path);
+      await S.uploadBytes(fileRef, file);
+      return {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        path,
+        url: await S.getDownloadURL(fileRef)
+      };
+    }
   };
 }
 
@@ -333,12 +372,20 @@ async function render() {
       el("small", entry.source),
       el("small", `${entry.amount} ${unitLabel(entry.unit)}`)
     );
+    if (entry.suggestion?.url) {
+      const link = el("a", t("viewSuggestion"), "suggestion");
+      link.href = entry.suggestion.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.title = entry.suggestion.name || t("viewSuggestion");
+      info.append(link);
+    }
 
     const del = el("button", t("delete"), "del");
     del.onclick = async () => {
       if (!confirm(t("confirmDelete"))) return;
       try {
-        await api.remove(user.uid, entry.id);
+        await api.remove(user.uid, entry.id, entry.suggestion?.path);
         await render();
       } catch (err) {
         alert(t("deleteError") + ": " + err.message);
@@ -429,16 +476,20 @@ $("entryForm").onsubmit = async event => {
   $("saveBtn").disabled = true;
 
   try {
+    const file = $("suggestionFile").files[0];
+    const suggestion = file ? await api.uploadSuggestion(user.uid, file) : null;
     await api.add(user.uid, {
       subject: $("subject").value.trim(),
       source: $("source").value.trim(),
       amount: Number($("amount").value),
       unit: $("unit").value,
       date: $("date").value,
-      created: Date.now()
+      created: Date.now(),
+      suggestion
     });
 
     ["subject", "source", "amount"].forEach(id => $(id).value = "");
+    $("suggestionFile").value = "";
     await render();
   } catch (err) {
     alert(t("saveError") + ": " + err.message);
