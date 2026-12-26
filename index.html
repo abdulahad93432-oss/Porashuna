@@ -182,7 +182,7 @@
     <div class="file-field">
       <label id="suggestionLabel" for="suggestionFile">সাজেশন ফাইল (ঐচ্ছিক)</label>
       <input id="suggestionFile" type="file">
-      <small id="suggestionHelp">যেকোনো ফাইল</small>
+      <small id="suggestionHelp">ফাইলটি এই ডিভাইসে থাকবে; শেয়ার করলে ডাউনলোডের জন্য অনলাইনে কপি পাঠানো হবে</small>
     </div>
     <textarea id="suggestionText" placeholder="সাজেশন লিখুন (ঐচ্ছিক)" maxlength="5000"></textarea>
     <button id="saveBtn">সেভ করুন</button>
@@ -262,6 +262,8 @@ const translations = {
     sendShare: "শেয়ার করুন",
     userNotFound: "এই ইউজারনেমের ব্যবহারকারী পাওয়া যায়নি",
     shareSent: "সাজেশন শেয়ার করা হয়েছে",
+    downloadSuggestion: "ডাউনলোড করে দেখুন",
+    suggestionMissing: "এই ডিভাইসে সাজেশন ফাইলটি নেই। যে ডিভাইসে সেভ করেছিলেন, সেটি ব্যবহার করুন।",
     chatTitle: "চ্যাট",
     chatSearchPlaceholder: "ইউজারনেম দিয়ে খুঁজুন",
     startChat: "চ্যাট শুরু করুন",
@@ -276,7 +278,7 @@ const translations = {
     amountPlaceholder: "কতটুকু",
     save: "সেভ করুন",
     suggestionLabel: "সাজেশন ফাইল (ঐচ্ছিক)",
-    suggestionHelp: "যেকোনো ফাইল",
+    suggestionHelp: "ফাইলটি এই ডিভাইসে থাকবে; শেয়ার করলে ডাউনলোডের জন্য অনলাইনে কপি পাঠানো হবে",
     suggestionTextPlaceholder: "সাজেশন লিখুন (ঐচ্ছিক)",
     viewSuggestion: "সাজেশন দেখুন",
     bookTitle: "আমার পড়ার খাতা",
@@ -290,7 +292,6 @@ const translations = {
     loginError: "লগ ইন হয়নি",
     dataError: "ডেটা আনা যায়নি",
     firebaseError: "Firebase লোড হয়নি",
-    storageSetupError: "ফাইল আপলোড হয়নি। Firebase Console → Storage-এ bucket চালু আছে কি না, app-এর storageBucket ID-এর সঙ্গে মেলে কি না, এবং Storage Rules publish করা আছে কি না দেখুন।",
     welcome: "স্বাগতম",
     copyUsername: "কপি",
     usernameCopied: "কপি হয়েছে",
@@ -317,6 +318,8 @@ const translations = {
     sendShare: "Share",
     userNotFound: "No user found with this username",
     shareSent: "Suggestion shared",
+    downloadSuggestion: "Download suggestion",
+    suggestionMissing: "This device does not have the suggestion file. Open it on the device where it was saved.",
     chatTitle: "Chat",
     chatSearchPlaceholder: "Find by username",
     startChat: "Start chat",
@@ -331,7 +334,7 @@ const translations = {
     amountPlaceholder: "Amount",
     save: "Save",
     suggestionLabel: "Suggestion file (optional)",
-    suggestionHelp: "Any file",
+    suggestionHelp: "The file stays in this device's browser; sharing uploads a copy for the recipient to download.",
     suggestionTextPlaceholder: "Write a suggestion (optional)",
     viewSuggestion: "View suggestion",
     bookTitle: "My study log",
@@ -345,7 +348,6 @@ const translations = {
     loginError: "Could not log in",
     dataError: "Could not load data",
     firebaseError: "Could not load Firebase",
-    storageSetupError: "File upload failed. In Firebase Console → Storage, verify Storage is enabled, the bucket ID matches the app's storageBucket, and Storage Rules are published.",
     welcome: "Welcome",
     copyUsername: "Copy",
     usernameCopied: "Copied",
@@ -356,6 +358,59 @@ const translations = {
 
 let language = localStorage.getItem("porashuna-language") === "en" ? "en" : "bn";
 const t = key => translations[language][key];
+
+let suggestionDbPromise;
+function openSuggestionDb() {
+  if (!suggestionDbPromise) {
+    suggestionDbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open("porashuna-suggestions", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("files");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => {
+        suggestionDbPromise = null;
+        reject(request.error);
+      };
+    });
+  }
+  return suggestionDbPromise;
+}
+
+async function storeSuggestionLocally(uid, localId, file) {
+  const db = await openSuggestionDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("files", "readwrite");
+    transaction.objectStore("files").put({
+      blob: file,
+      name: file.name,
+      type: file.type,
+      size: file.size
+    }, `${uid}:${localId}`);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+async function getLocalSuggestion(uid, localId) {
+  const db = await openSuggestionDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("files", "readonly")
+      .objectStore("files").get(`${uid}:${localId}`);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function deleteLocalSuggestion(uid, localId) {
+  const db = await openSuggestionDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction("files", "readwrite");
+    transaction.objectStore("files").delete(`${uid}:${localId}`);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
 
 function applyLanguage() {
   document.documentElement.lang = language === "bn" ? "bn" : "en";
@@ -545,7 +600,43 @@ async function firebaseBackend() {
     },
     async shareSuggestion(recipientUid, share) {
       const collection = F.collection(db, "sharedSuggestions", recipientUid, "items");
-      await F.addDoc(collection, share);
+      let uploadedRef;
+      try {
+        let entry = share.entry;
+        if (entry.suggestion?.localId) {
+          const localFile = await getLocalSuggestion(share.senderUid, entry.suggestion.localId);
+          if (!localFile) throw new Error(t("suggestionMissing"));
+          const safeName = localFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const path = `users/${share.senderUid}/suggestions/share-${crypto.randomUUID()}-${safeName}`;
+          const fileRef = S.ref(storage, path);
+          await S.uploadBytes(fileRef, localFile.blob, {
+            contentType: localFile.type || "application/octet-stream",
+            contentDisposition: `attachment; filename="${safeName}"`
+          });
+          uploadedRef = fileRef;
+          entry = {
+            ...entry,
+            suggestion: {
+              name: localFile.name,
+              type: localFile.type,
+              size: localFile.size,
+              download: true,
+              path,
+              url: await S.getDownloadURL(fileRef)
+            }
+          };
+        }
+        await F.addDoc(collection, { ...share, entry });
+      } catch (err) {
+        if (uploadedRef) {
+          try {
+            await S.deleteObject(uploadedRef);
+          } catch (cleanupError) {
+            console.error("Could not remove an unsent shared suggestion file", cleanupError);
+          }
+        }
+        throw err;
+      }
     },
     async listSharedSuggestions(uid) {
       const snapshot = await F.getDocs(F.collection(db, "sharedSuggestions", uid, "items"));
@@ -590,28 +681,13 @@ async function firebaseBackend() {
       return (await F.getDocs(entries(uid))).docs.map(d => ({ ...d.data(), id: d.id }));
     },
     add: (uid, entry) => F.addDoc(entries(uid), entry),
-    async remove(uid, id, suggestionPath) {
-      if (suggestionPath) {
-        await S.deleteObject(S.ref(storage, suggestionPath));
+    async remove(uid, id, suggestion) {
+      if (suggestion?.localId) {
+        await deleteLocalSuggestion(uid, suggestion.localId);
+      } else if (suggestion?.path) {
+        await S.deleteObject(S.ref(storage, suggestion.path));
       }
       await F.deleteDoc(F.doc(db, "users", uid, "entries", id));
-    },
-    async uploadSuggestion(uid, file) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `users/${uid}/suggestions/${Date.now()}-${safeName}`;
-      const fileRef = S.ref(storage, path);
-      try {
-        await S.uploadBytes(fileRef, file);
-      } catch (err) {
-        throw new Error(t("storageSetupError") + ` (${err.code || "storage/unknown"})`);
-      }
-      return {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        path,
-        url: await S.getDownloadURL(fileRef)
-      };
     }
   };
 }
@@ -619,6 +695,7 @@ async function firebaseBackend() {
 let api;
 let user;
 let activeChatId = null;
+const activeSuggestionUrls = new Set();
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -627,7 +704,30 @@ function el(tag, text, cls) {
   return node;
 }
 
+async function suggestionLink(suggestion, label) {
+  if (suggestion?.url) {
+    const link = el("a", label, "suggestion");
+    link.href = suggestion.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.title = suggestion.name || label;
+    return link;
+  }
+  if (!suggestion?.localId) return null;
+  const localFile = await getLocalSuggestion(user.uid, suggestion.localId);
+  if (!localFile) return el("small", t("suggestionMissing"));
+  const link = el("a", label, "suggestion");
+  link.href = URL.createObjectURL(localFile.blob);
+  activeSuggestionUrls.add(link.href);
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.title = localFile.name || label;
+  return link;
+}
+
 async function render() {
+  for (const url of activeSuggestionUrls) URL.revokeObjectURL(url);
+  activeSuggestionUrls.clear();
   const items = (await api.list(user.uid))
     .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
   const list = $("list");
@@ -655,14 +755,8 @@ async function render() {
       el("small", entry.source),
       el("small", `${entry.amount} ${unitLabel(entry.unit)}`)
     );
-    if (entry.suggestion?.url) {
-      const link = el("a", t("viewSuggestion"), "suggestion");
-      link.href = entry.suggestion.url;
-      link.target = "_blank";
-      link.rel = "noopener";
-      link.title = entry.suggestion.name || t("viewSuggestion");
-      info.append(link);
-    }
+    const fileLink = await suggestionLink(entry.suggestion, t("viewSuggestion"));
+    if (fileLink) info.append(fileLink);
     if (entry.suggestionText) info.append(el("small", entry.suggestionText));
 
     const actions = el("div");
@@ -677,7 +771,7 @@ async function render() {
     del.onclick = async () => {
       if (!confirm(t("confirmDelete"))) return;
       try {
-        await api.remove(user.uid, entry.id, entry.suggestion?.path);
+        await api.remove(user.uid, entry.id, entry.suggestion);
         await render();
       } catch (err) {
         alert(t("deleteError") + ": " + err.message);
@@ -705,10 +799,14 @@ async function renderReceived() {
     if (item.entry?.source) info.append(el("small", item.entry.source));
     if (item.entry?.suggestionText) info.append(el("small", item.entry.suggestionText));
     if (item.entry?.suggestion?.url) {
-      const link = el("a", t("viewSuggestion"), "suggestion");
+      const isDownload = item.entry.suggestion.download;
+      const link = el("a", t(isDownload ? "downloadSuggestion" : "viewSuggestion"), "suggestion");
       link.href = item.entry.suggestion.url;
-      link.target = "_blank";
-      link.rel = "noopener";
+      if (isDownload) link.download = item.entry.suggestion.name || "";
+      else {
+        link.target = "_blank";
+        link.rel = "noopener";
+      }
       info.append(link);
     }
     info.append(el("small", `${language === "bn" ? "শেয়ার করেছেন" : "Shared by"}: @${item.senderUsername}`));
@@ -975,17 +1073,33 @@ $("entryForm").onsubmit = async event => {
 
   try {
     const file = $("suggestionFile").files[0];
-    const suggestion = file ? await api.uploadSuggestion(user.uid, file) : null;
-    await api.add(user.uid, {
-      subject: $("subject").value.trim(),
-      source: $("source").value.trim(),
-      amount: Number($("amount").value),
-      unit: $("unit").value,
-      date: $("date").value,
-      created: Date.now(),
-      suggestion,
-      suggestionText: $("suggestionText").value.trim()
-    });
+    const localId = file ? crypto.randomUUID() : null;
+    let fileStored = false;
+    const suggestion = file ? {
+      localId,
+      name: file.name,
+      type: file.type,
+      size: file.size
+    } : null;
+    if (file) {
+      await storeSuggestionLocally(user.uid, localId, file);
+      fileStored = true;
+    }
+    try {
+      await api.add(user.uid, {
+        subject: $("subject").value.trim(),
+        source: $("source").value.trim(),
+        amount: Number($("amount").value),
+        unit: $("unit").value,
+        date: $("date").value,
+        created: Date.now(),
+        suggestion,
+        suggestionText: $("suggestionText").value.trim()
+      });
+    } catch (err) {
+      if (fileStored) await deleteLocalSuggestion(user.uid, localId);
+      throw err;
+    }
 
     ["subject", "source", "amount", "suggestionText"].forEach(id => $(id).value = "");
     $("suggestionFile").value = "";
