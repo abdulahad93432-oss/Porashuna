@@ -57,6 +57,9 @@
   .two-actions button { flex:1; padding:9px 10px; }
   .share-button { background:#edf4f1; color:#146c5a; }
   .share-button:hover:not(:disabled) { background:#dceae3; color:#146c5a; }
+  .download-button { background:#edf4f1; color:#146c5a; }
+  .download-button:hover:not(:disabled) { background:#dceae3; color:#146c5a; }
+  .received-download { width:auto; flex:0 0 auto; align-self:flex-start; padding:8px 10px; }
   .back-button { width:auto; margin-bottom:16px; background:#edf4f1; color:#146c5a; }
   .back-button:hover:not(:disabled) { background:#dceae3; color:#146c5a; }
   .profile-message, .chat-message { color:#71817a; font-size:.88rem; }
@@ -276,9 +279,11 @@ const translations = {
     amountPlaceholder: "কতটুকু",
     save: "সেভ করুন",
     suggestionLabel: "সাজেশন ফাইল (ঐচ্ছিক)",
-    suggestionHelp: "যেকোনো ফাইল",
+    suggestionHelp: "ফাইলটি এই ডিভাইসেও সেভ হবে; শেয়ার করলে অন্যরা ডাউনলোড করতে পারবে।",
     suggestionTextPlaceholder: "সাজেশন লিখুন (ঐচ্ছিক)",
     viewSuggestion: "সাজেশন দেখুন",
+    downloadSuggestion: "ডাউনলোড",
+    downloadError: "ডাউনলোড করা যায়নি",
     bookTitle: "আমার পড়ার খাতা",
     receivedTitle: "প্রাপ্ত সাজেশন",
     empty: "এখনো কিছু লেখা হয়নি।",
@@ -331,9 +336,11 @@ const translations = {
     amountPlaceholder: "Amount",
     save: "Save",
     suggestionLabel: "Suggestion file (optional)",
-    suggestionHelp: "Any file",
+    suggestionHelp: "A copy is saved on this device; recipients can download shared files.",
     suggestionTextPlaceholder: "Write a suggestion (optional)",
     viewSuggestion: "View suggestion",
+    downloadSuggestion: "Download",
+    downloadError: "Could not download",
     bookTitle: "My study log",
     receivedTitle: "Received suggestions",
     empty: "No study entries yet.",
@@ -619,6 +626,91 @@ async function firebaseBackend() {
 let api;
 let user;
 let activeChatId = null;
+let localSuggestionDb;
+
+function openLocalSuggestionDb() {
+  if (localSuggestionDb) return localSuggestionDb;
+  localSuggestionDb = new Promise((resolve, reject) => {
+    const request = indexedDB.open("porashuna-local-files", 1);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore("suggestions", { keyPath: "path" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return localSuggestionDb;
+}
+
+async function saveSuggestionLocally(suggestion, file) {
+  const db = await openLocalSuggestionDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction("suggestions", "readwrite");
+    transaction.objectStore("suggestions").put({
+      path: suggestion.path,
+      name: suggestion.name,
+      type: suggestion.type,
+      file
+    });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error("Local storage transaction aborted"));
+  });
+}
+
+async function getLocalSuggestion(path) {
+  if (!path || !("indexedDB" in window)) return null;
+  const db = await openLocalSuggestionDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("suggestions").objectStore("suggestions").get(path);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function removeLocalSuggestion(path) {
+  if (!path || !("indexedDB" in window)) return;
+  const db = await openLocalSuggestionDb();
+  await new Promise((resolve, reject) => {
+    const transaction = db.transaction("suggestions", "readwrite");
+    transaction.objectStore("suggestions").delete(path);
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error("Local storage transaction aborted"));
+  });
+}
+
+async function downloadSuggestion(entry) {
+  let blob;
+  let fileName;
+  if (entry.suggestion) {
+    const localFile = await getLocalSuggestion(entry.suggestion.path);
+    if (localFile) {
+      blob = localFile.file;
+      fileName = localFile.name;
+    } else if (entry.suggestion.url) {
+      const response = await fetch(entry.suggestion.url);
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      blob = await response.blob();
+      fileName = entry.suggestion.name;
+    } else {
+      throw new Error(t("downloadError"));
+    }
+  } else {
+    const lines = [entry.subject, entry.source, "", entry.suggestionText].filter(Boolean);
+    blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+    fileName = `${entry.subject || "suggestion"}.txt`;
+  }
+
+  const safeName = (fileName || `${entry.subject || "suggestion"}`).replace(/[\\\\/:*?"<>|]/g, "_");
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = safeName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -668,6 +760,16 @@ async function render() {
     const actions = el("div");
     actions.style.cssText = "display:grid;gap:6px;";
     if (entry.suggestion || entry.suggestionText) {
+      const download = el("button", t("downloadSuggestion"), "download-button");
+      download.type = "button";
+      download.onclick = async () => {
+        try {
+          await downloadSuggestion(entry);
+        } catch (err) {
+          alert(t("downloadError") + ": " + err.message);
+        }
+      };
+      actions.append(download);
       const share = el("button", t("share"), "share-button");
       share.type = "button";
       share.onclick = () => openShare(entry);
@@ -678,6 +780,7 @@ async function render() {
       if (!confirm(t("confirmDelete"))) return;
       try {
         await api.remove(user.uid, entry.id, entry.suggestion?.path);
+        await removeLocalSuggestion(entry.suggestion?.path);
         await render();
       } catch (err) {
         alert(t("deleteError") + ": " + err.message);
@@ -712,7 +815,16 @@ async function renderReceived() {
       info.append(link);
     }
     info.append(el("small", `${language === "bn" ? "শেয়ার করেছেন" : "Shared by"}: @${item.senderUsername}`));
-    card.append(info);
+    const download = el("button", t("downloadSuggestion"), "download-button received-download");
+    download.type = "button";
+    download.onclick = async () => {
+      try {
+        await downloadSuggestion(item.entry || {});
+      } catch (err) {
+        alert(t("downloadError") + ": " + err.message);
+      }
+    };
+    card.append(info, download);
     list.append(card);
   }
 }
@@ -976,6 +1088,7 @@ $("entryForm").onsubmit = async event => {
   try {
     const file = $("suggestionFile").files[0];
     const suggestion = file ? await api.uploadSuggestion(user.uid, file) : null;
+    if (file) await saveSuggestionLocally(suggestion, file);
     await api.add(user.uid, {
       subject: $("subject").value.trim(),
       source: $("source").value.trim(),
